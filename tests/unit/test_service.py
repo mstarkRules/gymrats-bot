@@ -103,6 +103,7 @@ async def test_code_limit_survives_sign_out(bot):
 async def test_check_in(ready_bot):
     chat = await ready_bot.send(photo_message(caption="Bora!\ncansado\ncorrida 30 2,5 #firma"))
     assert chat.sent == ["✅ Bora! (Corrida), 30 min, 2,5 km em Firma"]
+    assert [option.url for option in chat.options] == [messages.APP_URL]
     group_id, workout, occurred_at = ready_bot.tracker.published[0]
     assert (group_id, workout.description, occurred_at) == (8, "cansado", SENT_AT)
 

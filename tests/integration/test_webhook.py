@@ -90,6 +90,9 @@ async def test_conversation_sends_buttons_and_deletes(client, service, telegram_
     await chat.send("Qual?", [Option("Firma", "group:8")])
     markup = telegram_bot.send_message.await_args.kwargs["reply_markup"]
     assert markup.inline_keyboard[0][0].callback_data == "group:8"
+    await chat.send("Pronto", [Option("Abrir", url="https://example.com")])
+    markup = telegram_bot.send_message.await_args.kwargs["reply_markup"]
+    assert markup.inline_keyboard[0][0].url == "https://example.com"
     await chat.delete_received_message()
     telegram_bot.delete_message.assert_awaited_once_with(1, 5)
 

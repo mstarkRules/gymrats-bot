@@ -57,4 +57,5 @@ class IncomingMessage:
 @dataclass(frozen=True)
 class Option:
     label: str
-    value: str
+    value: str = ""  # devolvido em IncomingMessage.choice
+    url: str | None = None  # se houver, o botão abre este endereço

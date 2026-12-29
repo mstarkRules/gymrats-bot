@@ -8,7 +8,10 @@ MENU = {
     "🔒 Meus dados": "dados",
 }
 
-WELCOME = """👋 Oi! Sou um bot que se conecta ao seu GymRats: você manda a foto do treino aqui e eu publico \
+# Abre o app em quem já o tem; nos outros, leva à página para baixar.
+APP_URL = "https://share.gymrats.app/download"
+
+WELCOME = f"""👋 Oi! Sou um bot que se conecta ao seu GymRats: você manda a foto do treino aqui e eu publico \
 o check-in no grupo que você escolher.
 
 Fui feito para quem tem preguiça de abrir o app todo dia, igual ao meu autor. 😅
@@ -17,7 +20,9 @@ Fui feito para quem tem preguiça de abrir o app todo dia, igual ao meu autor. �
 Fotos, e-mail e senha, não.
 
 Para começar, toque em /login
-Mais informações: toque em ❓ Ajuda"""
+Mais informações: toque em ❓ Ajuda
+
+Ainda não tem conta no GymRats? Crie pelo app: {APP_URL}"""
 
 NOT_INVITED = "Este bot é só para convidados. Peça o link de convite."
 

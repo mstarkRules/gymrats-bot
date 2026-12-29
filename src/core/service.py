@@ -242,7 +242,9 @@ class CheckinService:
         finally:
             if not keep_claim:
                 await self._users.release_photo(user.id, photo.id)
-        await chat.send(f"✅ {_summarize(workout)} em {groups[group_id]}")
+        # O GymRats não tem página para cada check-in, então o botão só abre o app.
+        open_app = Option("📱 Ver no GymRats", url=messages.APP_URL)
+        await chat.send(f"✅ {_summarize(workout)} em {groups[group_id]}", [open_app])
 
     # Apoio
 

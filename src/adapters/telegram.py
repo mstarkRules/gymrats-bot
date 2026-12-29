@@ -53,9 +53,7 @@ class TelegramConversation:
         # O Telegram aceita um teclado por mensagem; o menu já enviado continua na tela.
         markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove
         if options:
-            markup = InlineKeyboardMarkup(
-                [[InlineKeyboardButton(o.label, callback_data=o.value)] for o in options]
-            )
+            markup = InlineKeyboardMarkup([[_to_button(o)] for o in options])
         else:
             markup = MENU_KEYBOARD if menu else ReplyKeyboardRemove()
         await self._bot.send_message(
@@ -100,6 +98,12 @@ class TelegramChannel:
             logger.error("Erro inesperado: %s", type(error).__name__)
             with suppress(TelegramError):
                 await conversation.send(messages.UNEXPECTED_ERROR)
+
+
+def _to_button(option: Option) -> InlineKeyboardButton:
+    if option.url:
+        return InlineKeyboardButton(option.label, url=option.url)
+    return InlineKeyboardButton(option.label, callback_data=option.value)
 
 
 def _to_incoming(user_id: str, message: Message) -> IncomingMessage:
