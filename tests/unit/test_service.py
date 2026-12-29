@@ -8,7 +8,7 @@ from src.adapters.storage.sqlite import SqliteUserRepository
 from src.core import messages
 from src.core.errors import WorkoutTrackerError
 from src.core.models import IncomingMessage
-from src.core.service import LOGIN_TIMEOUT, TOKEN_IDLE_LIMIT, CheckinService
+from src.core.service import LOGIN_TIMEOUT, MAX_MESSAGES_PER_MINUTE, TOKEN_IDLE_LIMIT, CheckinService
 from tests.fakes import SENT_AT, USER_ID, FakeConversation, FakeTracker, photo_message
 
 
@@ -208,3 +208,10 @@ async def test_idle_user_must_sign_in_again(ready_bot, cleanup):
         await ready_bot.service.remove_idle_tokens()
     assert (await ready_bot.send(photo_message())).sent == [messages.LOGIN_FIRST]
     assert (await ready_bot.users.get(USER_ID)).encrypted_token is None
+
+
+async def test_flood_is_ignored_after_one_warning(ready_bot):
+    replies = [(await ready_bot.say("oi")).sent for _ in range(MAX_MESSAGES_PER_MINUTE + 5)]
+    assert replies.count([messages.TOO_MANY_MESSAGES]) == 1
+    assert replies[-1] == []
+    assert (await ready_bot.say("oi", user_id="telegram:2")).sent == [messages.NOT_INVITED]

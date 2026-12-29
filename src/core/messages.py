@@ -88,4 +88,6 @@ SIGNED_OUT = (
     "Suas mensagens e os check-ins publicados continuam onde estão."
 )
 
+TOO_MANY_MESSAGES = "Muitas mensagens seguidas. Espere um minuto e tente de novo."
+
 UNEXPECTED_ERROR = "❌ Algo deu errado aqui. Se era um check-in, confira no app antes de tentar de novo."

@@ -12,9 +12,11 @@ from src.core.caption import choose_group, parse_caption
 from src.core.errors import InvalidCaptionError, PhotoDownloadError, WorkoutTrackerError
 from src.core.models import IncomingMessage, LoginSession, Option, Photo, User, Workout
 from src.core.ports import Conversation, TokenCipher, UserRepository, WorkoutTracker
+from src.core.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
 
+MAX_MESSAGES_PER_MINUTE = 20  # um álbum do Telegram tem até 10 fotos
 MAX_CODES_PER_HOUR = 3
 MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
@@ -37,12 +39,19 @@ class CheckinService:
         self._cipher = cipher
         self._invite_code = invite_code
         self._alias_key = alias_key.encode()
+        self._limiter = RateLimiter(MAX_MESSAGES_PER_MINUTE)
 
     async def remove_idle_tokens(self) -> None:
         removed = await self._users.remove_idle_tokens(datetime.now(UTC) - TOKEN_IDLE_LIMIT)
         logger.info("Tokens apagados por falta de uso: %s", removed)
 
     async def handle(self, message: IncomingMessage, chat: Conversation) -> None:
+        # Antes do banco: quem exagera não gera custo. Só a primeira mensagem extra tem resposta.
+        if excess := self._limiter.excess(message.user_id):
+            if excess == 1:
+                self._log_event(User(message.user_id), "rate_limited")
+                await chat.send(messages.TOO_MANY_MESSAGES)
+            return
         user = await self._users.get(message.user_id) or User(message.user_id)
         await self._update_last_seen(user)
         command, argument = ("", "") if message.photo else _parse_command(message.text)

@@ -106,6 +106,7 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
 
 ## Segurança e privacidade
 
+- Cada pessoa pode mandar até 20 mensagens por minuto; o excesso é ignorado.
 - O acesso exige um link de convite. Trocar `INVITE_CODE` não remove quem já entrou.
 - O token do GymRats é criptografado antes de ir para o banco. Quem tiver o banco **e** a
   `ENCRYPTION_KEY` consegue usá-lo, inclusive quem opera o bot.
