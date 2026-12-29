@@ -4,6 +4,9 @@ Bot que transforma uma foto no Telegram em check-in no [GymRats](https://www.gym
 
 > **Projeto não oficial**, sem vínculo com o GymRats. Usa a API privada do app, que pode mudar ou
 > bloquear o acesso sem aviso.
+>
+> Projeto pessoal e de estudo, sem fins comerciais. "GymRats" é marca dos seus donos. Quem usa o bot
+> continua sujeito aos [termos do GymRats](https://www.gymrats.app/terms).
 
 ## Como usar
 
@@ -95,3 +98,7 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
 - Os logs registram o uso com um apelido por pessoa, sem ID, nome nem texto das mensagens.
 - `/sair` apaga os dados do usuário. Se ele pediu código de login na última hora, ficam só o ID e o
   horário dos pedidos, para manter o limite de envios.
+
+## Licença
+
+[MIT](LICENSE)
