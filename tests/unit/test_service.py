@@ -1,0 +1,151 @@
+from datetime import timedelta
+
+import pytest
+from cryptography.fernet import Fernet
+
+from src.adapters.encryption import FernetCipher
+from src.adapters.storage.sqlite import SqliteUserRepository
+from src.core import messages
+from src.core.errors import WorkoutTrackerError
+from src.core.models import IncomingMessage
+from src.core.service import LOGIN_TIMEOUT, CheckinService
+from tests.fakes import SENT_AT, USER_ID, FakeConversation, FakeTracker, photo_message
+
+
+class Bot:
+    """Atalhos para conversar com o serviço nos testes."""
+
+    def __init__(self) -> None:
+        self.tracker = FakeTracker()
+        self.users = SqliteUserRepository(":memory:")
+        cipher = FernetCipher(Fernet.generate_key().decode())
+        self.service = CheckinService(self.users, self.tracker, cipher, "invite-123")
+
+    async def send(self, message: IncomingMessage) -> FakeConversation:
+        chat = FakeConversation()
+        await self.service.handle(message, chat)
+        return chat
+
+    async def say(self, text: str, user_id: str = USER_ID) -> FakeConversation:
+        return await self.send(IncomingMessage(user_id, SENT_AT, text=text))
+
+    async def choose(self, value: str) -> FakeConversation:
+        return await self.send(IncomingMessage(USER_ID, SENT_AT, choice=value))
+
+    async def sign_in(self) -> FakeConversation:
+        await self.say("/start invite-123")
+        await self.say("/login")
+        await self.say("ana@example.com")
+        return await self.say("123456")
+
+
+@pytest.fixture
+def bot() -> Bot:
+    return Bot()
+
+
+@pytest.fixture
+async def ready_bot(bot: Bot) -> Bot:
+    await bot.sign_in()
+    await bot.choose("group:7")
+    return bot
+
+
+@pytest.mark.parametrize("text", ["/start", "/start wrong", "/login", "/sair", "oi"])
+async def test_without_invite_nothing_works(bot, text):
+    assert (await bot.say(text)).sent == [messages.NOT_INVITED]
+    assert (await bot.send(photo_message())).sent == [messages.NOT_INVITED]
+    assert await bot.users.get(USER_ID) is None
+
+
+async def test_guides_one_step_at_a_time(bot):
+    assert (await bot.say("/start invite-123")).sent == [messages.WELCOME]
+    chat = await bot.sign_in()
+    assert [option.value for option in chat.options] == ["group:7", "group:8"]
+    assert (await bot.say("oi")).sent == [messages.CHOOSE_GROUP_FIRST]
+    await bot.choose("group:7")
+    assert (await bot.say("oi")).sent == [messages.HOW_TO_USE]
+
+
+async def test_login_encrypts_token_and_deletes_code(bot):
+    chat = await bot.sign_in()
+    user = await bot.users.get(USER_ID)
+    assert chat.deleted
+    assert user.login is None
+    assert "secret-token" not in user.encrypted_token
+
+
+async def test_login_stops_after_three_wrong_codes(bot):
+    bot.tracker.errors["sign_in"] = WorkoutTrackerError("login", 422)
+    assert "Código recusado" in (await bot.sign_in()).sent[0]
+    await bot.say("000000")
+    assert "Não consegui entrar" in (await bot.say("000000")).sent[0]
+    assert (await bot.say("123456")).sent == [messages.WELCOME]
+
+
+async def test_login_expires(bot):
+    await bot.say("/start invite-123")
+    await bot.say("/login")
+    user = await bot.users.get(USER_ID)
+    user.login.started_at -= LOGIN_TIMEOUT + timedelta(seconds=1)
+    await bot.users.save(user)
+    assert (await bot.say("ana@example.com")).sent == [messages.WELCOME]
+    assert bot.tracker.code_requests == []
+
+
+async def test_code_limit_survives_sign_out(bot):
+    for _ in range(4):
+        await bot.sign_in()
+        await bot.say("/sair")
+    assert len(bot.tracker.code_requests) == 3
+
+
+async def test_check_in(ready_bot):
+    chat = await ready_bot.send(photo_message(caption="Bora!\ncansado\ncorrida 30 2,5 #firma"))
+    assert chat.sent == ["✅ Bora! (Corrida), 30 min, 2,5 km em Firma"]
+    group_id, workout, occurred_at = ready_bot.tracker.published[0]
+    assert (group_id, workout.description, occurred_at) == (8, "cansado", SENT_AT)
+
+
+async def test_same_photo_is_published_once(ready_bot):
+    await ready_bot.send(photo_message())
+    assert "já foi usada" in (await ready_bot.send(photo_message())).sent[0]
+    assert len(ready_bot.tracker.published) == 1
+
+
+async def test_refused_photo_can_be_sent_again(ready_bot):
+    ready_bot.tracker.errors["publish"] = WorkoutTrackerError("validar", 422, "recusado")
+    assert "recusado" in (await ready_bot.send(photo_message())).sent[0]
+    ready_bot.tracker.errors.clear()
+    assert "✅" in (await ready_bot.send(photo_message())).sent[0]
+
+
+async def test_uncertain_publish_blocks_the_photo(ready_bot):
+    ready_bot.tracker.errors["publish"] = WorkoutTrackerError("publicar", uncertain=True)
+    assert "Não sei se publicou" in (await ready_bot.send(photo_message())).sent[0]
+    ready_bot.tracker.errors.clear()
+    assert "já foi usada" in (await ready_bot.send(photo_message())).sent[0]
+
+
+async def test_expired_token_asks_for_login(ready_bot):
+    ready_bot.tracker.errors["list_groups"] = WorkoutTrackerError("grupos", 401)
+    assert "expirou" in (await ready_bot.send(photo_message())).sent[0]
+    assert (await ready_bot.say("oi")).sent == [messages.WELCOME]
+
+
+async def test_album_photo_without_caption_is_ignored(ready_bot):
+    await ready_bot.send(photo_message(from_album=True))
+    assert ready_bot.tracker.published == []
+
+
+async def test_invalid_group_choice(ready_bot):
+    for value in ("group:99", "group:x", "7x"):
+        assert "não vale mais" in (await ready_bot.choose(value)).sent[0]
+
+
+async def test_users_are_isolated(ready_bot):
+    await ready_bot.say("/start invite-123", user_id="telegram:2")
+    assert (await ready_bot.send(photo_message(user_id="telegram:2"))).sent == [messages.LOGIN_FIRST]
+    await ready_bot.say("/sair")
+    assert (await ready_bot.say("oi")).sent == [messages.NOT_INVITED]
+    assert (await ready_bot.users.get("telegram:2")).invited
