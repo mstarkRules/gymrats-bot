@@ -17,6 +17,7 @@ from src.core.rate_limit import RateLimiter
 logger = logging.getLogger(__name__)
 
 MAX_MESSAGES_PER_MINUTE = 20  # um álbum do Telegram tem até 10 fotos
+MAX_CHECKINS_PER_DAY = 20  # por usuário, contando tentativas: cada uma chama o GymRats
 MAX_CODES_PER_HOUR = 3  # por usuário
 MAX_CODES_PER_USER = 5  # por dia
 MAX_CODES_PER_EMAIL = 5  # por dia, somando todos os usuários
@@ -257,6 +258,12 @@ class CheckinService:
 
         keep_claim = False
         try:
+            today = datetime.now(UTC).date().isoformat()
+            attempts = await self._users.increment_counter(f"{today}:checkin:{self._hash(user.id)}")
+            if attempts > MAX_CHECKINS_PER_DAY:
+                self._log_event(user, "checkin_limit")
+                await chat.send(messages.CHECKIN_LIMIT)
+                return
             groups = await self._tracker.list_groups(token)
             group_id = choose_group(groups, group_query, user.default_group_id)
             image = await photo.download()

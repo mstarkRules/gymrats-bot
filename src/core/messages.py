@@ -90,6 +90,8 @@ SIGNED_OUT = (
 
 CODE_LIMIT = "Limite diário de códigos atingido. Tente de novo amanhã."
 
+CHECKIN_LIMIT = "Você chegou ao limite de check-ins de hoje. Tente de novo amanhã."
+
 TOO_MANY_MESSAGES = "Muitas mensagens seguidas. Espere um minuto e tente de novo."
 
 UNEXPECTED_ERROR = "❌ Algo deu errado aqui. Se era um check-in, confira no app antes de tentar de novo."

@@ -260,3 +260,11 @@ async def test_one_user_cannot_spend_the_daily_codes(bot):
         await bot.users.save(user)
     assert reply == [messages.CODE_LIMIT]
     assert len(bot.tracker.code_requests) == MAX_CODES_PER_USER
+
+
+async def test_daily_check_in_limit(ready_bot, monkeypatch):
+    monkeypatch.setattr(service, "MAX_CHECKINS_PER_DAY", 2)
+    replies = [(await ready_bot.send(photo_message(f"photo{i}"))).sent for i in range(3)]
+    assert replies[-1] == [messages.CHECKIN_LIMIT]
+    assert len(ready_bot.tracker.published) == 2
+    assert await ready_bot.users.claim_photo(USER_ID, "photo2")  # a foto recusada fica livre para amanhã

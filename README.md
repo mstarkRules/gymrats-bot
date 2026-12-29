@@ -110,7 +110,8 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
 
 ## Segurança e privacidade
 
-- Cada pessoa pode mandar até 20 mensagens por minuto; o excesso é ignorado.
+- Cada pessoa pode mandar até 20 mensagens por minuto, e o excesso é ignorado. São no máximo 20 fotos
+  de check-in por dia.
 - O bot é aberto a qualquer pessoa. Se houver abuso, definir `INVITE_CODE` passa a exigir convite de
   quem é novo, sem afetar quem já usa.
 - O token do GymRats é criptografado antes de ir para o banco. Quem tiver o banco **e** a
