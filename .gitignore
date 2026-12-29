@@ -16,6 +16,7 @@ data/
 *.jpg
 *.jpeg
 *.png
+!docs/*.png
 *.heic
 *.HEIC
 

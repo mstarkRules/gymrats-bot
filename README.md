@@ -1,5 +1,7 @@
 # gymrats-bot
 
+![Lazy Rat Check-in: um rato dormindo no sofá, com o check-in feito no celular](docs/banner.png)
+
 Bot que transforma uma foto no Telegram em check-in no [GymRats](https://www.gymrats.app).
 
 **[Abrir o bot no Telegram](https://t.me/gr_check_bot)** (`@gr_check_bot`)
