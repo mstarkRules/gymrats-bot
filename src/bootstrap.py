@@ -1,0 +1,49 @@
+"""Único lugar que escolhe quais adaptadores usar."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import httpx
+from telegram import Bot
+
+from src.adapters.encryption import FernetCipher
+from src.adapters.gymrats import GymRatsClient
+from src.adapters.telegram import TelegramChannel
+from src.config import Settings
+from src.core.ports import UserRepository
+from src.core.service import CheckinService
+
+
+def configure_logging() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # o INFO dele mostra o token do bot na URL
+
+
+def build_repository(settings: Settings) -> UserRepository:
+    # Import tardio: quem usa SQLite não carrega o SDK do Google, e vice-versa.
+    if settings.storage == "firestore":
+        from google.cloud.firestore import AsyncClient
+
+        from src.adapters.storage.firestore import FirestoreUserRepository
+
+        return FirestoreUserRepository(AsyncClient(project=settings.google_cloud_project))
+
+    from src.adapters.storage.sqlite import SqliteUserRepository
+
+    return SqliteUserRepository(settings.sqlite_path)
+
+
+@asynccontextmanager
+async def telegram_channel(settings: Settings) -> AsyncIterator[tuple[Bot, TelegramChannel]]:
+    async with (
+        httpx.AsyncClient(timeout=20) as http,
+        Bot(settings.telegram_bot_token.get_secret_value()) as bot,
+    ):
+        service = CheckinService(
+            users=build_repository(settings),
+            tracker=GymRatsClient(http),
+            cipher=FernetCipher(settings.encryption_key.get_secret_value()),
+            invite_code=settings.invite_code,
+        )
+        yield bot, TelegramChannel(bot, service)
