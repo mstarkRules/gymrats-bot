@@ -1,0 +1,92 @@
+# gymrats-bot
+
+Bot que transforma uma foto no Telegram em check-in no [GymRats](https://www.gymrats.app).
+
+> **Projeto não oficial**, sem vínculo com o GymRats. Usa a API privada do app, que pode mudar ou
+> bloquear o acesso sem aviso.
+
+## Como usar
+
+Mande a foto do treino e o check-in é publicado na hora. A legenda é opcional:
+
+| Legenda | Resultado |
+|---|---|
+| *(vazia)* | Musculação, 60 min |
+| `muay thai 45` | Muay Thai, 45 min |
+| `corrida 30 5` | Corrida, 30 min, 5 km |
+| `Treino com a galera`<br>`muay thai 45` | O mesmo, com título |
+| `muay thai 45 #firma` | Publica no grupo "firma", em vez do padrão |
+
+## Arquitetura
+
+O núcleo tem as regras e não conhece Telegram, GymRats nem banco. Ele fala com contratos
+([`ports.py`](src/core/ports.py)), e os adaptadores os implementam.
+
+```text
+Telegram ──▶ adapters/telegram ──▶ core/service ──▶ adapters/gymrats ──▶ GymRats
+                                        │
+                                        └──▶ adapters/storage (SQLite ou Firestore)
+```
+
+| Pasta | Papel |
+|---|---|
+| `src/core` | Regras: login, legenda, grupos e check-in |
+| `src/adapters` | Telegram, GymRats, criptografia e bancos |
+| `src/bootstrap.py` | Escolhe os adaptadores conforme a configuração |
+| `src/main.py` | Servidor com webhook (produção) |
+| `src/polling.py` | Execução local, sem endereço público |
+
+Para mudar uma peça:
+
+- **Outro canal (ex.: WhatsApp):** crie um adaptador que monte `IncomingMessage` e implemente
+  `Conversation`, e uma rota em `main.py`.
+- **Outro banco:** implemente `UserRepository`, registre-o em `bootstrap.py` e inclua-o em
+  `tests/integration/test_storage.py`.
+- **Outra nuvem:** a aplicação é um container comum que escuta na porta `PORT`.
+
+## Rodar localmente
+
+Requer [uv](https://docs.astral.sh/uv/).
+
+```bash
+cp .env.example .env            # preencha os valores
+uv sync                         # instala o Python e as dependências
+uv run python -m src.polling    # sobe o bot e mostra o link de convite
+```
+
+O modo local não funciona com um bot que já tenha webhook. Para desenvolver depois de publicar, crie
+outro bot no @BotFather.
+
+## Testes
+
+```bash
+uv run pytest                   # sem o emulador, os testes do Firestore são pulados
+uv run ruff check src tests
+uv run mypy
+```
+
+Para incluir o Firestore (requer Docker):
+
+```bash
+docker compose up -d firestore
+FIRESTORE_EMULATOR_HOST=localhost:8080 uv run pytest
+docker compose down
+```
+
+## Produção
+
+O servidor precisa das variáveis de [`.env.example`](.env.example), com `STORAGE=firestore` e
+`TELEGRAM_WEBHOOK_SECRET`. Depois de publicar, aponte o Telegram para ele:
+
+```bash
+uv run python -m src.scripts.set_webhook https://endereco-do-servidor
+```
+
+## Segurança e privacidade
+
+- O acesso exige um link de convite. Trocar `INVITE_CODE` não remove quem já entrou.
+- O token do GymRats é criptografado antes de ir para o banco. Quem tiver o banco **e** a
+  `ENCRYPTION_KEY` consegue usá-lo, inclusive quem opera o bot.
+- O bot não grava fotos, e-mails nem códigos de login.
+- `/sair` apaga os dados do usuário. Se ele pediu código de login na última hora, ficam só o ID e o
+  horário dos pedidos, para manter o limite de envios.
