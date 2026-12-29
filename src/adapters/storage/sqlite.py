@@ -1,7 +1,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.adapters.storage.serialization import user_from_dict, user_to_dict
@@ -20,6 +20,9 @@ class SqliteUserRepository:
         self._db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS photos (user_id TEXT, photo_id TEXT, PRIMARY KEY (user_id, photo_id))"
+        )
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, total INTEGER, updated_at TEXT)"
         )
 
     async def get(self, user_id: str) -> User | None:
@@ -42,6 +45,17 @@ class SqliteUserRepository:
             (idle_since.isoformat(),),
         )
         return cursor.rowcount
+
+    async def increment_counter(self, key: str) -> int:
+        row = self._db.execute(
+            "INSERT INTO counters VALUES (?, 1, ?) ON CONFLICT (key)"
+            " DO UPDATE SET total = total + 1, updated_at = excluded.updated_at RETURNING total",
+            (key, datetime.now(UTC).isoformat()),
+        ).fetchone()
+        return int(row[0])
+
+    async def remove_old_counters(self, unused_since: datetime) -> None:
+        self._db.execute("DELETE FROM counters WHERE updated_at < ?", (unused_since.isoformat(),))
 
     async def claim_photo(self, user_id: str, photo_id: str) -> bool:
         cursor = self._db.execute("INSERT OR IGNORE INTO photos VALUES (?, ?)", (user_id, photo_id))

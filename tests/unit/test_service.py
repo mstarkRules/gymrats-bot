@@ -5,10 +5,16 @@ from cryptography.fernet import Fernet
 
 from src.adapters.encryption import FernetCipher
 from src.adapters.storage.sqlite import SqliteUserRepository
-from src.core import messages
+from src.core import messages, service
 from src.core.errors import WorkoutTrackerError
 from src.core.models import IncomingMessage
-from src.core.service import LOGIN_TIMEOUT, MAX_MESSAGES_PER_MINUTE, TOKEN_IDLE_LIMIT, CheckinService
+from src.core.service import (
+    LOGIN_TIMEOUT,
+    MAX_CODES_PER_EMAIL,
+    MAX_MESSAGES_PER_MINUTE,
+    TOKEN_IDLE_LIMIT,
+    CheckinService,
+)
 from tests.fakes import SENT_AT, USER_ID, FakeConversation, FakeTracker, photo_message
 
 
@@ -195,7 +201,7 @@ async def test_using_the_bot_keeps_the_token(ready_bot):
     user.last_seen_at -= TOKEN_IDLE_LIMIT - timedelta(days=1)
     await ready_bot.users.save(user)
     await ready_bot.say("oi")
-    await ready_bot.service.remove_idle_tokens()
+    await ready_bot.service.clean_up()
     assert (await ready_bot.say("oi")).sent == [messages.HOW_TO_USE]
 
 
@@ -205,7 +211,7 @@ async def test_idle_user_must_sign_in_again(ready_bot, cleanup):
     user.last_seen_at -= TOKEN_IDLE_LIMIT + timedelta(days=1)
     await ready_bot.users.save(user)
     if cleanup:
-        await ready_bot.service.remove_idle_tokens()
+        await ready_bot.service.clean_up()
     assert (await ready_bot.send(photo_message())).sent == [messages.LOGIN_FIRST]
     assert (await ready_bot.users.get(USER_ID)).encrypted_token is None
 
@@ -215,3 +221,23 @@ async def test_flood_is_ignored_after_one_warning(ready_bot):
     assert replies.count([messages.TOO_MANY_MESSAGES]) == 1
     assert replies[-1] == []
     assert (await ready_bot.say("oi", user_id="telegram:2")).sent == [messages.NOT_INVITED]
+
+
+async def ask_code(bot: Bot, user_id: str, email: str) -> list[str]:
+    for text in ("/start invite-123", "/login"):
+        await bot.say(text, user_id)
+    return (await bot.say(email, user_id)).sent
+
+
+async def test_many_users_cannot_flood_one_mailbox(bot):
+    addresses = ["ana@gmail.com", "Ana+1@gmail.com", "a.n.a@gmail.com"] * 3
+    replies = [await ask_code(bot, f"telegram:{i}", email) for i, email in enumerate(addresses)]
+    assert len(bot.tracker.code_requests) == MAX_CODES_PER_EMAIL
+    assert replies[-1] == [messages.CODE_LIMIT]
+    assert await ask_code(bot, "telegram:99", "bia@gmail.com") != [messages.CODE_LIMIT]
+
+
+async def test_daily_code_limit_for_the_whole_bot(bot, monkeypatch):
+    monkeypatch.setattr(service, "MAX_CODES_PER_DAY", 2)
+    replies = [await ask_code(bot, f"telegram:{i}", f"user{i}@example.com") for i in range(3)]
+    assert [reply == [messages.CODE_LIMIT] for reply in replies] == [False, False, True]

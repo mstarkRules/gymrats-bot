@@ -71,7 +71,7 @@ MY_DATA = """🔒 O que eu guardo
 ▪️ O acesso à sua conta GymRats, criptografado (apago após 60 dias sem uso)
 ▪️ Seu ID do Telegram e o grupo escolhido
 ▪️ Um identificador de cada foto enviada, para não repetir check-in
-▪️ O horário dos últimos pedidos de código, para evitar abuso
+▪️ O horário dos últimos pedidos de código e uma marca irreversível do e-mail, para evitar abuso
 ▪️ O dia em que você usou o bot pela última vez
 
 Não guardo fotos, e-mail, senha nem códigos.
@@ -87,6 +87,8 @@ SIGNED_OUT = (
     "Apaguei seus dados deste bot. Para voltar, use o link de convite. "
     "Suas mensagens e os check-ins publicados continuam onde estão."
 )
+
+CODE_LIMIT = "Limite diário de códigos atingido. Tente de novo amanhã."
 
 TOO_MANY_MESSAGES = "Muitas mensagens seguidas. Espere um minuto e tente de novo."
 

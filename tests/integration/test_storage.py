@@ -71,3 +71,13 @@ async def test_reads_users_saved_before_last_seen_existed():
     data = user_to_dict(User("telegram:1", True))
     del data["last_seen_at"]
     assert user_from_dict(data) == User("telegram:1", True)
+
+
+async def test_counters_add_up_and_expire(users):
+    key = str(uuid4())
+    assert [await users.increment_counter(key) for _ in range(3)] == [1, 2, 3]
+    now = datetime.now(UTC)
+    await users.remove_old_counters(now - timedelta(days=1))
+    assert await users.increment_counter(key) == 4
+    await users.remove_old_counters(now + timedelta(minutes=1))
+    assert await users.increment_counter(key) == 1

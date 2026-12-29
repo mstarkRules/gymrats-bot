@@ -57,7 +57,7 @@ async def telegram_channel(settings: Settings) -> AsyncIterator[tuple[Bot, Teleg
         )
         # O Cloud Run religa o servidor a cada período de uso, então isto roda com frequência.
         try:
-            await service.remove_idle_tokens()
+            await service.clean_up()
         except Exception as error:  # a limpeza não pode impedir o bot de subir
-            logger.error("Falha ao apagar tokens sem uso: %s", type(error).__name__)
+            logger.error("Falha na limpeza de dados antigos: %s", type(error).__name__)
         yield bot, TelegramChannel(bot, service)

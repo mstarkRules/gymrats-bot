@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from google.api_core.exceptions import Aborted, AlreadyExists
 from google.api_core.retry import AsyncRetry, if_exception_type
-from google.cloud.firestore import AsyncClient, AsyncDocumentReference
+from google.cloud.firestore import AsyncClient, AsyncDocumentReference, Increment
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from src.adapters.storage.serialization import user_from_dict, user_to_dict
@@ -13,10 +13,11 @@ RETRY_ON_CONTENTION = AsyncRetry(if_exception_type(Aborted), initial=0.1, maximu
 
 
 class FirestoreUserRepository:
-    """users/{user_id} e, dentro de cada usuário, photos/{photo_id}."""
+    """users/{user_id} e, dentro de cada usuário, photos/{photo_id}. À parte, counters/{key}."""
 
     def __init__(self, client: AsyncClient) -> None:
         self._users = client.collection("users")
+        self._counters = client.collection("counters")
 
     async def get(self, user_id: str) -> User | None:
         data = (await self._users.document(user_id).get()).to_dict()
@@ -39,6 +40,17 @@ class FirestoreUserRepository:
             await user.reference.update({"encrypted_token": None, "last_seen_at": None})
             removed += 1
         return removed
+
+    async def increment_counter(self, key: str) -> int:
+        counter = self._counters.document(key)
+        await counter.set({"total": Increment(1), "updated_at": datetime.now(UTC)}, merge=True)
+        # Se houver somas simultâneas, pode ler um total maior: o limite só fica mais rígido.
+        return int((await counter.get()).get("total"))
+
+    async def remove_old_counters(self, unused_since: datetime) -> None:
+        query = self._counters.where(filter=FieldFilter("updated_at", "<", unused_since))
+        async for counter in query.stream():
+            await counter.reference.delete()
 
     async def claim_photo(self, user_id: str, photo_id: str) -> bool:
         try:

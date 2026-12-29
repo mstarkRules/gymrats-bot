@@ -17,7 +17,9 @@ from src.core.rate_limit import RateLimiter
 logger = logging.getLogger(__name__)
 
 MAX_MESSAGES_PER_MINUTE = 20  # um álbum do Telegram tem até 10 fotos
-MAX_CODES_PER_HOUR = 3
+MAX_CODES_PER_HOUR = 3  # por usuário
+MAX_CODES_PER_EMAIL = 5  # por dia, somando todos os usuários
+MAX_CODES_PER_DAY = 200  # no bot todo
 MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
 TOKEN_IDLE_LIMIT = timedelta(days=60)  # o prazo também está escrito em messages.py
@@ -41,7 +43,8 @@ class CheckinService:
         self._alias_key = alias_key.encode()
         self._limiter = RateLimiter(MAX_MESSAGES_PER_MINUTE)
 
-    async def remove_idle_tokens(self) -> None:
+    async def clean_up(self) -> None:
+        await self._users.remove_old_counters(datetime.now(UTC) - timedelta(days=1))
         removed = await self._users.remove_idle_tokens(datetime.now(UTC) - TOKEN_IDLE_LIMIT)
         logger.info("Tokens apagados por falta de uso: %s", removed)
 
@@ -136,6 +139,10 @@ class CheckinService:
         # Salva antes da chamada: um pedido que falha também conta no limite.
         user.code_requests = [*recent, datetime.now(UTC)]
         await self._users.save(user)
+        if not await self._can_send_code(email):
+            self._log_event(user, "code_limit")
+            await chat.send(messages.CODE_LIMIT)
+            return
         try:
             login.nonce = await self._tracker.request_login_code(email)
         except WorkoutTrackerError as error:
@@ -146,6 +153,17 @@ class CheckinService:
         login.step = "code"
         await self._users.save(user)
         await chat.send("O GymRats enviou um código para esse e-mail. Digite aqui.")
+
+    async def _can_send_code(self, email: str) -> bool:
+        """Impede que várias contas, juntas, encham a caixa de entrada de alguém."""
+        today = datetime.now(UTC).date().isoformat()
+        # O banco recebe só o HMAC: o e-mail não fica guardado.
+        if (
+            await self._users.increment_counter(f"{today}:{self._hash(_mailbox(email))}")
+            > MAX_CODES_PER_EMAIL
+        ):
+            return False
+        return await self._users.increment_counter(f"{today}:all") <= MAX_CODES_PER_DAY
 
     async def _receive_code(self, user: User, login: LoginSession, code: str, chat: Conversation) -> None:
         await chat.delete_received_message()  # tira o código do histórico
@@ -259,8 +277,10 @@ class CheckinService:
 
     def _log_event(self, user: User, event: str) -> None:
         """Registra o uso com um apelido: o log não permite descobrir quem é a pessoa."""
-        alias = hmac.new(self._alias_key, user.id.encode(), hashlib.sha256).hexdigest()[:8]
-        logger.info("event=%s user=%s", event, alias)
+        logger.info("event=%s user=%s", event, self._hash(user.id)[:8])
+
+    def _hash(self, text: str) -> str:
+        return hmac.new(self._alias_key, text.encode(), hashlib.sha256).hexdigest()
 
     async def _update_last_seen(self, user: User) -> None:
         if not user.encrypted_token:
@@ -312,6 +332,13 @@ def _describe(message: IncomingMessage, command: str) -> str:
     if command:
         return f"command_{command}" if command in COMMANDS else "command_unknown"
     return "file" if message.has_file else "text"
+
+
+def _mailbox(email: str) -> str:
+    """Junta os endereços que caem na mesma caixa: Ana+gym@gmail.com e ana@gmail.com."""
+    name, _, domain = email.lower().rpartition("@")
+    name = name.partition("+")[0]
+    return f"{name.replace('.', '') if domain == 'gmail.com' else name}@{domain}"
 
 
 def _recent_requests(user: User) -> list[datetime]:

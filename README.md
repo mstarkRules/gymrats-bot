@@ -111,6 +111,8 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
 - O token do GymRats é criptografado antes de ir para o banco. Quem tiver o banco **e** a
   `ENCRYPTION_KEY` consegue usá-lo, inclusive quem opera o bot.
 - O bot não grava fotos, e-mails nem códigos de login.
+- Os códigos de login têm limite por usuário (3 por hora), por e-mail (5 por dia) e no total (200 por
+  dia). Para contar por e-mail, o banco guarda só um HMAC, apagado na limpeza depois de um dia.
 - O token do GymRats vale 3 anos. O bot não o renova: quando ele é recusado, o bot o apaga e pede um
   novo login.
 - Após 60 dias sem uso, o token é apagado: a limpeza roda sempre que o servidor inicia.
