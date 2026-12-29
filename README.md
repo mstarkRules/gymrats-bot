@@ -95,7 +95,8 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
   novo login.
 - Após 60 dias sem uso, o token é apagado: a limpeza roda sempre que o servidor inicia.
 - `/dados` mostra ao usuário o que fica guardado.
-- Os logs registram o uso com um apelido por pessoa, sem ID, nome nem texto das mensagens.
+- Os logs registram o uso com um apelido por pessoa, sem ID, nome nem texto das mensagens. E-mails e
+  tokens que apareçam em um erro inesperado viram `[REDACTED]`.
 - `/sair` apaga os dados do usuário. Se ele pediu código de login na última hora, ficam só o ID e o
   horário dos pedidos, para manter o limite de envios.
 

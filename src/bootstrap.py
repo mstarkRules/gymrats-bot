@@ -13,12 +13,18 @@ from src.adapters.telegram import TelegramChannel
 from src.config import Settings
 from src.core.ports import UserRepository
 from src.core.service import CheckinService
+from src.log_redaction import RedactingFormatter
 
 logger = logging.getLogger(__name__)
 
 
 def configure_logging() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+    handler = logging.StreamHandler()
+    handler.setFormatter(RedactingFormatter("%(levelname)s %(name)s %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    for name in ("uvicorn", "uvicorn.error"):  # o uvicorn tem saída própria, sem a proteção acima
+        logging.getLogger(name).handlers.clear()
+        logging.getLogger(name).propagate = True
     logging.getLogger("httpx").setLevel(logging.WARNING)  # o INFO dele mostra o token do bot na URL
 
 
