@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+      - run: uv run ruff format --check src tests
+      - run: uv run mypy
+      - run: docker compose up -d firestore
+      - name: Wait for the Firestore emulator
+        run: timeout 60 sh -c 'until curl -sf localhost:8080 > /dev/null; do sleep 1; done'
+      - run: uv run pytest
+        env:
+          FIRESTORE_EMULATOR_HOST: localhost:8080
