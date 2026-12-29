@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from src.core.models import IncomingMessage, Option, Photo, Workout
+from src.core.models import Account, IncomingMessage, Option, Photo, Workout
 
 SENT_AT = datetime(2026, 12, 29, 15, tzinfo=UTC)
 USER_ID = "telegram:1"
@@ -44,6 +44,10 @@ class FakeTracker:
     async def sign_in(self, nonce: str, code: str) -> tuple[str, str]:
         self._fail_if_asked("sign_in")
         return "secret-token", "Ana"
+
+    async def get_account(self, token: str) -> Account:
+        self._fail_if_asked("get_account")
+        return Account("Ana", "ana.silva@example.com")
 
     async def list_groups(self, token: str) -> dict[int, str]:
         self._fail_if_asked("list_groups")

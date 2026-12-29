@@ -186,7 +186,7 @@ async def test_users_are_isolated(ready_bot):
 
 async def test_menu_buttons_run_commands(ready_bot):
     assert (await ready_bot.say("❓ Ajuda")).sent == [messages.HELP]
-    assert (await ready_bot.say("🔒 Meus dados")).sent == [messages.MY_DATA]
+    assert (await ready_bot.say("🔒 Privacidade")).sent == [messages.MY_DATA]
     assert "Muay Thai" in (await ready_bot.say("🏋️ Atividades")).sent[0]
     assert (await ready_bot.say("👥 Trocar grupo")).options
 
@@ -268,3 +268,19 @@ async def test_daily_check_in_limit(ready_bot, monkeypatch):
     assert replies[-1] == [messages.CHECKIN_LIMIT]
     assert len(ready_bot.tracker.published) == 2
     assert await ready_bot.users.claim_photo(USER_ID, "photo2")  # a foto recusada fica livre para amanhã
+
+
+async def test_shows_the_connected_account(ready_bot):
+    text = (await ready_bot.say("👤 Minha conta")).sent[0]
+    for expected in ("Ana", "an***@example.com", "Gym test"):
+        assert expected in text
+    assert "ana.silva" not in text
+
+
+async def test_account_needs_login_and_handles_expired_token(bot):
+    await bot.say("/start invite-123")
+    assert (await bot.say("/conta")).sent == [messages.LOGIN_FIRST]
+    await bot.sign_in()
+    assert "nenhum escolhido" in (await bot.say("/conta")).sent[0]
+    bot.tracker.errors["get_account"] = WorkoutTrackerError("conta", 401)
+    assert "expirou" in (await bot.say("/conta")).sent[0]

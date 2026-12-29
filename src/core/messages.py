@@ -5,7 +5,8 @@ MENU = {
     "❓ Ajuda": "ajuda",
     "🏋️ Atividades": "atividades",
     "👥 Trocar grupo": "grupo",
-    "🔒 Meus dados": "dados",
+    "👤 Minha conta": "conta",
+    "🔒 Privacidade": "dados",
 }
 
 # Abre o app em quem já o tem; nos outros, leva à página para baixar.
@@ -54,7 +55,7 @@ muay thai 45
 ▪️ Em outro grupo
 muay thai 45 #firma
 
-Atividades, grupo e seus dados: use os botões abaixo.
+Atividades, grupo, conta e privacidade: use os botões abaixo.
 
 🔒 Se você ficar 60 dias sem usar o bot, apago o acesso à sua conta. Para voltar, é só entrar de novo.
 
@@ -76,7 +77,7 @@ MY_DATA = """🔒 O que eu guardo
 
 Não guardo fotos, e-mail, senha nem códigos.
 
-Uso o acesso só para ver seus grupos e publicar os treinos que você manda. O bot não é oficial.
+Uso o acesso só para ver sua conta e seus grupos e publicar os treinos que você manda. O bot não é oficial.
 
 🔍 Para auditar o código ou contribuir: https://github.com/mstarkRules/gymrats-bot
 

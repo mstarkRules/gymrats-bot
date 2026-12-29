@@ -26,7 +26,7 @@ MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
 TOKEN_IDLE_LIMIT = timedelta(days=60)  # o prazo também está escrito em messages.py
 GROUP_CHOICE_PREFIX = "group:"
-COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "dados", "sair"}
+COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "conta", "dados", "sair"}
 
 
 class CheckinService:
@@ -101,6 +101,8 @@ class CheckinService:
                 await chat.send(describe_catalog())
             case "ajuda":
                 await chat.send(messages.HELP)
+            case "conta":
+                await self._show_account(user, chat)
             case "dados":
                 await chat.send(messages.MY_DATA)
             case "sair":
@@ -198,6 +200,24 @@ class CheckinService:
         self._log_event(user, "signed_in")
         await chat.send(f"✅ Você entrou como {account_name}. Se não for a sua conta de sempre, use /sair.")
         await self._ask_group(user, chat)
+
+    async def _show_account(self, user: User, chat: Conversation) -> None:
+        """Busca na hora: nome e e-mail não ficam guardados."""
+        groups = await self._load_groups(user, chat)
+        token = self._token(user)
+        if groups is None or not token:
+            return
+        try:
+            account = await self._tracker.get_account(token)
+        except WorkoutTrackerError as error:
+            await self._explain_error(user, error, chat)
+            return
+        group = groups.get(user.default_group_id or 0, "nenhum escolhido")
+        await chat.send(
+            f"👤 Sua conta GymRats\n\nNome: {account.name}\nE-mail: {_mask_email(account.email)}\n"
+            f"Grupo padrão: {group}\n\n"
+            "/grupo – trocar o grupo\n/login – entrar em outra conta\n/sair – sair e apagar meus dados"
+        )
 
     # Grupo
 
@@ -347,6 +367,12 @@ def _describe(message: IncomingMessage, command: str) -> str:
     if command:
         return f"command_{command}" if command in COMMANDS else "command_unknown"
     return "file" if message.has_file else "text"
+
+
+def _mask_email(email: str) -> str:
+    """ana.silva@gmail.com -> an***@gmail.com: dá para reconhecer, sem expor em um print."""
+    name, _, domain = email.rpartition("@")
+    return f"{name[:2]}***@{domain}"
 
 
 def _mailbox(email: str) -> str:

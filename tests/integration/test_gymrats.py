@@ -7,7 +7,7 @@ import pytest
 
 from src.adapters.gymrats import GymRatsClient
 from src.core.errors import WorkoutTrackerError
-from src.core.models import Workout
+from src.core.models import Account, Workout
 from tests.fakes import SENT_AT
 
 WORKOUT = Workout("Bora!", 55, "Corrida", 30, 5.0, "cansado")
@@ -20,6 +20,7 @@ class FakeApi:
         self.data = {
             "/api/accounts/email_confirmation": {"nonce": "N"},
             "/api/accounts/sign_in": {"token": "T", "full_name": "Ana"},
+            "/api/account": {"full_name": "Ana", "email": "ana@example.com", "token": "novo"},
             "/api/challenges/": [{"id": 7, "name": "Gym test"}],
             "/api/media_content": {"upload_url": "https://s3.test/up", "eventual_read_url": "https://cdn/x"},
         }
@@ -49,6 +50,11 @@ async def client(api):
 
 async def publish(client):
     await client.publish("T", 7, WORKOUT, b"jpg", (10, 20), SENT_AT)
+
+
+async def test_account(client, api):
+    assert await client.get_account("T") == Account("Ana", "ana@example.com")
+    assert api.requests["/api/account"].headers["Authorization"] == "T"
 
 
 async def test_login(client, api):

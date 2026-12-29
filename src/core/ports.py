@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
-from src.core.models import Option, User, Workout
+from src.core.models import Account, Option, User, Workout
 
 
 class Conversation(Protocol):
@@ -50,6 +50,8 @@ class WorkoutTracker(Protocol):
     async def sign_in(self, nonce: str, code: str) -> tuple[str, str]:
         """Devolve (token, nome da conta)."""
         ...
+
+    async def get_account(self, token: str) -> Account: ...
 
     async def list_groups(self, token: str) -> dict[int, str]: ...
 

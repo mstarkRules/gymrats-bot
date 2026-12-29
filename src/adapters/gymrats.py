@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 import httpx
 
 from src.core.errors import WorkoutTrackerError
-from src.core.models import Workout
+from src.core.models import Account, Workout
 
 BASE_URL = "https://www.gymrats.app/api"
 USER_AGENT = "gymrats-bot/0.1"
@@ -31,6 +31,11 @@ class GymRatsClient:
         body = {"nonce": nonce, "token": code, "region_code": REGION, "language_locale": LOCALE}
         data = await self._call("POST", "/accounts/sign_in", step, body=body)
         return _require(data, "token", step), data.get("full_name") or "(sem nome)"
+
+    async def get_account(self, token: str) -> Account:
+        step = "conta"
+        data = await self._call("GET", "/account", step, token=token)
+        return Account(data.get("full_name") or "(sem nome)", _require(data, "email", step))
 
     async def list_groups(self, token: str) -> dict[int, str]:
         step = "grupos"

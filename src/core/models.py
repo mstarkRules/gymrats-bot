@@ -24,6 +24,12 @@ class User:
 
 
 @dataclass(frozen=True)
+class Account:
+    name: str
+    email: str
+
+
+@dataclass(frozen=True)
 class Workout:
     title: str
     activity_id: int

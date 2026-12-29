@@ -29,6 +29,7 @@ COMMANDS = [
     ("ajuda", "Exemplos de legenda"),
     ("atividades", "Atividades aceitas"),
     ("grupo", "Trocar o grupo"),
+    ("conta", "Ver a conta conectada"),
     ("dados", "O que o bot guarda"),
     ("login", "Entrar na conta"),
     ("sair", "Apagar meus dados"),
