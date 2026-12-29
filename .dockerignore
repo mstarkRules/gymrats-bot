@@ -1,0 +1,6 @@
+# Bloqueia tudo e libera só o necessário: .env e bancos locais nunca entram na imagem.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__
