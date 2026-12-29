@@ -5,7 +5,7 @@ import logging
 
 from telegram.error import NetworkError
 
-from src.adapters.telegram import ALLOWED_UPDATES, COMMANDS
+from src.adapters.telegram import ALLOWED_UPDATES, COMMANDS, bot_link
 from src.bootstrap import configure_logging, telegram_channel
 from src.config import Settings
 
@@ -19,7 +19,7 @@ async def run(settings: Settings) -> None:
         if (await bot.get_webhook_info()).url:
             raise SystemExit("Este bot já usa webhook. Para desenvolver, use o token de outro bot.")
         await bot.set_my_commands(COMMANDS)
-        print(f"Bot no ar. Link de convite: https://t.me/{bot.username}?start={settings.invite_code}")
+        print(f"Bot no ar: {bot_link(bot.username, settings.invite_code)}")
         offset = None
         while True:
             try:

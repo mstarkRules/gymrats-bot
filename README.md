@@ -2,6 +2,8 @@
 
 Bot que transforma uma foto no Telegram em check-in no [GymRats](https://www.gymrats.app).
 
+**[Abrir o bot no Telegram](https://t.me/gr_check_bot)** (`@gr_check_bot`)
+
 > **Projeto não oficial**, sem vínculo com o GymRats. Usa a API privada do app, que pode mudar ou
 > bloquear o acesso sem aviso.
 >
@@ -73,7 +75,7 @@ Requer [uv](https://docs.astral.sh/uv/).
 ```bash
 cp .env.example .env            # preencha os valores
 uv sync                         # instala o Python e as dependências
-uv run python -m src.polling    # sobe o bot e mostra o link de convite
+uv run python -m src.polling    # sobe o bot e mostra o link dele
 ```
 
 O modo local não funciona com um bot que já tenha webhook. Para desenvolver depois de publicar, crie
@@ -107,7 +109,8 @@ uv run python -m src.scripts.set_webhook https://endereco-do-servidor
 ## Segurança e privacidade
 
 - Cada pessoa pode mandar até 20 mensagens por minuto; o excesso é ignorado.
-- O acesso exige um link de convite. Trocar `INVITE_CODE` não remove quem já entrou.
+- O bot é aberto a qualquer pessoa. Se houver abuso, definir `INVITE_CODE` passa a exigir convite de
+  quem é novo, sem afetar quem já usa.
 - O token do GymRats é criptografado antes de ir para o banco. Quem tiver o banco **e** a
   `ENCRYPTION_KEY` consegue usá-lo, inclusive quem opera o bot.
 - O bot não grava fotos, e-mails nem códigos de login.

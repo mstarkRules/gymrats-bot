@@ -21,11 +21,11 @@ from tests.fakes import SENT_AT, USER_ID, FakeConversation, FakeTracker, photo_m
 class Bot:
     """Atalhos para conversar com o serviço nos testes."""
 
-    def __init__(self) -> None:
+    def __init__(self, invite_code: str | None = "invite-123") -> None:
         self.tracker = FakeTracker()
         self.users = SqliteUserRepository(":memory:")
         cipher = FernetCipher(Fernet.generate_key().decode())
-        self.service = CheckinService(self.users, self.tracker, cipher, "invite-123", "alias-key")
+        self.service = CheckinService(self.users, self.tracker, cipher, invite_code, "alias-key")
 
     async def send(self, message: IncomingMessage) -> FakeConversation:
         chat = FakeConversation()
@@ -62,6 +62,14 @@ async def test_without_invite_nothing_works(bot, text):
     assert (await bot.say(text)).sent == [messages.NOT_INVITED]
     assert (await bot.send(photo_message())).sent == [messages.NOT_INVITED]
     assert await bot.users.get(USER_ID) is None
+
+
+async def test_open_bot_accepts_anyone():
+    bot = Bot(invite_code=None)
+    assert (await bot.say("/start")).sent == [messages.WELCOME]
+    assert (await bot.send(photo_message(user_id="telegram:2"))).sent == [messages.LOGIN_FIRST]
+    await bot.say("/sair")
+    assert (await bot.say("/start")).sent == [messages.WELCOME]
 
 
 async def test_guides_one_step_at_a_time(bot):

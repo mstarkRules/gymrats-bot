@@ -24,7 +24,7 @@ Mais informações: toque em ❓ Ajuda
 
 Ainda não tem conta no GymRats? Crie pelo app: {APP_URL}"""
 
-NOT_INVITED = "Este bot é só para convidados. Peça o link de convite."
+NOT_INVITED = "No momento, o bot só aceita novos usuários com link de convite."
 
 CHOOSE_GROUP_FIRST = "Falta escolher o seu grupo: toque em /grupo"
 
@@ -84,7 +84,7 @@ Uso o acesso só para ver seus grupos e publicar os treinos que você manda. O b
 /login – entrar em outra conta"""
 
 SIGNED_OUT = (
-    "Apaguei seus dados deste bot. Para voltar, use o link de convite. "
+    "Apaguei seus dados deste bot. Para voltar, mande /start. "
     "Suas mensagens e os check-ins publicados continuam onde estão."
 )
 

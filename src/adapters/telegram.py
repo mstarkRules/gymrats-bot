@@ -43,6 +43,10 @@ MENU_KEYBOARD = ReplyKeyboardMarkup(
 )
 
 
+def bot_link(username: str, invite_code: str | None) -> str:
+    return f"https://t.me/{username}" + (f"?start={invite_code}" if invite_code else "")
+
+
 class TelegramConversation:
     def __init__(self, bot: Bot, chat_id: int, message_id: int | None) -> None:
         self._bot = bot

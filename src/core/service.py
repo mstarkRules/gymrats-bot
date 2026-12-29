@@ -33,7 +33,7 @@ class CheckinService:
         users: UserRepository,
         tracker: WorkoutTracker,
         cipher: TokenCipher,
-        invite_code: str,
+        invite_code: str | None,  # None: aberto a qualquer pessoa
         alias_key: str,
     ) -> None:
         self._users = users
@@ -60,9 +60,8 @@ class CheckinService:
         command, argument = ("", "") if message.photo else _parse_command(message.text)
 
         self._log_event(user, _describe(message, command))
-        if command == "start" and hmac.compare_digest(argument.encode(), self._invite_code.encode()):
-            if not user.invited:
-                self._log_event(user, "joined")
+        if not user.invited and self._can_join(command, argument):
+            self._log_event(user, "joined")
             user.invited = True
             await self._users.save(user)
         if not user.invited:
@@ -78,6 +77,11 @@ class CheckinService:
             await self._run_command(command, user, chat)
         else:
             await self._handle_text(user, message.text.strip(), chat)
+
+    def _can_join(self, command: str, argument: str) -> bool:
+        if self._invite_code is None:
+            return True
+        return command == "start" and hmac.compare_digest(argument.encode(), self._invite_code.encode())
 
     async def _run_command(self, command: str, user: User, chat: Conversation) -> None:
         match command:

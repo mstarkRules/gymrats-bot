@@ -5,7 +5,7 @@ import sys
 
 from telegram import Bot
 
-from src.adapters.telegram import ALLOWED_UPDATES, COMMANDS
+from src.adapters.telegram import ALLOWED_UPDATES, COMMANDS, bot_link
 from src.config import Settings
 
 
@@ -20,7 +20,7 @@ async def set_webhook(base_url: str) -> None:
             allowed_updates=ALLOWED_UPDATES,
         )
         await bot.set_my_commands(COMMANDS)
-        print(f"Webhook configurado. Convite: https://t.me/{bot.username}?start={settings.invite_code}")
+        print(f"Webhook configurado: {bot_link(bot.username, settings.invite_code)}")
 
 
 if __name__ == "__main__":
