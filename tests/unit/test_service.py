@@ -11,6 +11,7 @@ from src.core.models import IncomingMessage
 from src.core.service import (
     LOGIN_TIMEOUT,
     MAX_CODES_PER_EMAIL,
+    MAX_CODES_PER_USER,
     MAX_MESSAGES_PER_MINUTE,
     TOKEN_IDLE_LIMIT,
     CheckinService,
@@ -249,3 +250,13 @@ async def test_daily_code_limit_for_the_whole_bot(bot, monkeypatch):
     monkeypatch.setattr(service, "MAX_CODES_PER_DAY", 2)
     replies = [await ask_code(bot, f"telegram:{i}", f"user{i}@example.com") for i in range(3)]
     assert [reply == [messages.CODE_LIMIT] for reply in replies] == [False, False, True]
+
+
+async def test_one_user_cannot_spend_the_daily_codes(bot):
+    for i in range(MAX_CODES_PER_USER + 1):
+        reply = await ask_code(bot, USER_ID, f"user{i}@example.com")
+        user = await bot.users.get(USER_ID)
+        user.code_requests = []  # como se tivesse passado uma hora
+        await bot.users.save(user)
+    assert reply == [messages.CODE_LIMIT]
+    assert len(bot.tracker.code_requests) == MAX_CODES_PER_USER

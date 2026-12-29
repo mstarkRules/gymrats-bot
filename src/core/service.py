@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 MAX_MESSAGES_PER_MINUTE = 20  # um álbum do Telegram tem até 10 fotos
 MAX_CODES_PER_HOUR = 3  # por usuário
+MAX_CODES_PER_USER = 5  # por dia
 MAX_CODES_PER_EMAIL = 5  # por dia, somando todos os usuários
 MAX_CODES_PER_DAY = 200  # no bot todo
 MAX_CODE_ATTEMPTS = 3
@@ -143,7 +144,7 @@ class CheckinService:
         # Salva antes da chamada: um pedido que falha também conta no limite.
         user.code_requests = [*recent, datetime.now(UTC)]
         await self._users.save(user)
-        if not await self._can_send_code(email):
+        if not await self._can_send_code(user, email):
             self._log_event(user, "code_limit")
             await chat.send(messages.CODE_LIMIT)
             return
@@ -158,16 +159,19 @@ class CheckinService:
         await self._users.save(user)
         await chat.send("O GymRats enviou um código para esse e-mail. Digite aqui.")
 
-    async def _can_send_code(self, email: str) -> bool:
-        """Impede que várias contas, juntas, encham a caixa de entrada de alguém."""
+    async def _can_send_code(self, user: User, email: str) -> bool:
+        """Impede encher a caixa de entrada de alguém ou gastar sozinho os códigos do dia."""
         today = datetime.now(UTC).date().isoformat()
         # O banco recebe só o HMAC: o e-mail não fica guardado.
-        if (
-            await self._users.increment_counter(f"{today}:{self._hash(_mailbox(email))}")
-            > MAX_CODES_PER_EMAIL
-        ):
-            return False
-        return await self._users.increment_counter(f"{today}:all") <= MAX_CODES_PER_DAY
+        limits = [
+            (self._hash(user.id), MAX_CODES_PER_USER),
+            (self._hash(_mailbox(email)), MAX_CODES_PER_EMAIL),
+            ("all", MAX_CODES_PER_DAY),
+        ]
+        for key, limit in limits:  # para no primeiro estouro: um pedido recusado não gasta o total do bot
+            if await self._users.increment_counter(f"{today}:{key}") > limit:
+                return False
+        return True
 
     async def _receive_code(self, user: User, login: LoginSession, code: str, chat: Conversation) -> None:
         await chat.delete_received_message()  # tira o código do histórico
