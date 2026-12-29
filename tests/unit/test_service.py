@@ -19,7 +19,7 @@ class Bot:
         self.tracker = FakeTracker()
         self.users = SqliteUserRepository(":memory:")
         cipher = FernetCipher(Fernet.generate_key().decode())
-        self.service = CheckinService(self.users, self.tracker, cipher, "invite-123")
+        self.service = CheckinService(self.users, self.tracker, cipher, "invite-123", "alias-key")
 
     async def send(self, message: IncomingMessage) -> FakeConversation:
         chat = FakeConversation()
@@ -141,6 +141,23 @@ async def test_album_photo_without_caption_is_ignored(ready_bot):
 async def test_invalid_group_choice(ready_bot):
     for value in ("group:99", "group:x", "7x"):
         assert "não vale mais" in (await ready_bot.choose(value)).sent[0]
+
+
+async def test_log_shows_usage_without_personal_data(bot, caplog):
+    caplog.set_level("INFO")
+    await bot.sign_in()
+    await bot.choose("group:7")
+    await bot.send(photo_message(caption="legenda privada"))
+    await bot.say("/segredo")
+    lines = [record.getMessage() for record in caplog.records]
+    events = [line.split()[0].removeprefix("event=") for line in lines]
+    assert events == [
+        *("command_start", "joined", "command_login", "text", "text", "signed_in"),
+        *("button", "photo", "checked_in", "command_unknown"),
+    ]
+    assert len({line.split()[1] for line in lines}) == 1
+    for private in (USER_ID, "ana@", "Ana", "123456", "legenda", "segredo", "secret-token"):
+        assert private not in caplog.text
 
 
 async def test_users_are_isolated(ready_bot):

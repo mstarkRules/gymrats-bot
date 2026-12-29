@@ -1,5 +1,6 @@
 """Regras do bot. Não conhece Telegram, GymRats nem banco: só os contratos de ports.py."""
 
+import hashlib
 import hmac
 import logging
 import re
@@ -18,25 +19,36 @@ MAX_CODES_PER_HOUR = 3
 MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
 GROUP_CHOICE_PREFIX = "group:"
+COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "sair"}
 
 
 class CheckinService:
     def __init__(
-        self, users: UserRepository, tracker: WorkoutTracker, cipher: TokenCipher, invite_code: str
+        self,
+        users: UserRepository,
+        tracker: WorkoutTracker,
+        cipher: TokenCipher,
+        invite_code: str,
+        alias_key: str,
     ) -> None:
         self._users = users
         self._tracker = tracker
         self._cipher = cipher
         self._invite_code = invite_code
+        self._alias_key = alias_key.encode()
 
     async def handle(self, message: IncomingMessage, chat: Conversation) -> None:
         user = await self._users.get(message.user_id) or User(message.user_id)
         command, argument = ("", "") if message.photo else _parse_command(message.text)
 
+        self._log_event(user, _describe(message, command))
         if command == "start" and hmac.compare_digest(argument.encode(), self._invite_code.encode()):
+            if not user.invited:
+                self._log_event(user, "joined")
             user.invited = True
             await self._users.save(user)
         if not user.invited:
+            self._log_event(user, "not_invited")
             await chat.send(messages.NOT_INVITED)
         elif message.photo:
             await self._check_in(user, message, message.photo, chat)
@@ -138,6 +150,7 @@ class CheckinService:
         user.encrypted_token = self._cipher.encrypt(token)
         user.default_group_id = None
         await self._users.save(user)
+        self._log_event(user, "signed_in")
         await chat.send(f"✅ Você entrou como {account_name}. Se não for a sua conta de sempre, use /sair.")
         await self._ask_group(user, chat)
 
@@ -206,6 +219,7 @@ class CheckinService:
             size = (photo.width, photo.height)
             await self._tracker.publish(token, group_id, workout, image, size, message.sent_at)
             keep_claim = True
+            self._log_event(user, "checked_in")
         except WorkoutTrackerError as error:
             keep_claim = error.uncertain
             await self._explain_error(user, error, chat)
@@ -222,6 +236,11 @@ class CheckinService:
         await chat.send(f"✅ {_summarize(workout)} em {groups[group_id]}")
 
     # Apoio
+
+    def _log_event(self, user: User, event: str) -> None:
+        """Registra o uso com um apelido: o log não permite descobrir quem é a pessoa."""
+        alias = hmac.new(self._alias_key, user.id.encode(), hashlib.sha256).hexdigest()[:8]
+        logger.info("event=%s user=%s", event, alias)
 
     def _token(self, user: User) -> str | None:
         return self._cipher.decrypt(user.encrypted_token) if user.encrypted_token else None
@@ -247,6 +266,17 @@ def _parse_command(text: str) -> tuple[str, str]:
         return "", ""
     command, _, argument = text[1:].partition(" ")
     return command.partition("@")[0].lower(), argument.strip()
+
+
+def _describe(message: IncomingMessage, command: str) -> str:
+    """Tipo da mensagem, sem o conteúdo."""
+    if message.photo:
+        return "photo"
+    if message.choice is not None:
+        return "button"
+    if command:
+        return f"command_{command}" if command in COMMANDS else "command_unknown"
+    return "file" if message.has_file else "text"
 
 
 def _recent_requests(user: User) -> list[datetime]:

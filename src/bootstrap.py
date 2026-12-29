@@ -45,5 +45,6 @@ async def telegram_channel(settings: Settings) -> AsyncIterator[tuple[Bot, Teleg
             tracker=GymRatsClient(http),
             cipher=FernetCipher(settings.encryption_key.get_secret_value()),
             invite_code=settings.invite_code,
+            alias_key=settings.encryption_key.get_secret_value(),
         )
         yield bot, TelegramChannel(bot, service)
