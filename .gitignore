@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# Segredos e dados locais
+.env
+.tokens/
+data/
+*.db*
+*.flow
+
+# Fotos de teste
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.HEIC
+
+# Primeira versão do bot
+.legacy/
+
+# Ferramentas pessoais
+.claude/
