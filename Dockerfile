@@ -16,4 +16,4 @@ RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 USER app
 
 # O Cloud Run define PORT; o exec faz o servidor receber o sinal de encerramento.
-CMD ["sh", "-c", "exec .venv/bin/uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+CMD ["sh", "-c", "exec .venv/bin/uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8080} --no-server-header"]

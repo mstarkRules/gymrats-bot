@@ -45,6 +45,22 @@ async def test_rejects_calls_that_are_not_from_telegram(client, service, headers
     service.handle.assert_not_awaited()
 
 
+async def test_refuses_strangers_without_reading_the_body(client):
+    async def body():
+        raise AssertionError("leu o corpo antes de conferir a senha")
+        yield b""
+
+    assert (await client.post("/webhooks/telegram", content=body())).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("body", "status"), [(b"x" * 1_000_001, 413), (b"{", 400), (b"[]", 400), (b"\xff", 400)]
+)
+async def test_rejects_invalid_bodies(client, service, body, status):
+    assert (await client.post("/webhooks/telegram", content=body, headers=SECRET)).status_code == status
+    service.handle.assert_not_awaited()
+
+
 async def test_text_message(client, service):
     assert (await post(client, message={**MESSAGE, "text": "oi"})).status_code == 200
     incoming = service.handle.await_args.args[0]
