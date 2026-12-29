@@ -22,43 +22,15 @@ Mande a foto do treino e o check-in é publicado na hora. A legenda é opcional:
 
 ## Arquitetura
 
-### Visão do sistema
-
 ```mermaid
-flowchart TB
-    user(["Usuário"]) <-->|"foto e legenda"| telegram["Telegram"]
-    telegram <-->|"webhook com senha / respostas"| run
-
-    subgraph gcp["Google Cloud"]
-        secrets["Secret Manager<br/>chaves e senhas"] --> run["Cloud Run<br/>bot em FastAPI"]
-        run <--> firestore[("Firestore<br/>usuários e tokens<br/>criptografados")]
-        run --> logs["Cloud Logging<br/>uso com apelidos"]
-    end
-
-    run -->|"login, grupos, foto e check-in"| gymrats["GymRats<br/>API privada"]
+flowchart LR
+    telegram["Telegram"] <--> bot["Bot<br/>Cloud Run"]
+    bot <--> gymrats["GymRats"]
+    bot <--> db[("Firestore")]
 ```
 
-### Um check-in, passo a passo
-
-```mermaid
-sequenceDiagram
-    actor U as Usuário
-    participant T as Telegram
-    participant B as Bot (Cloud Run)
-    participant F as Firestore
-    participant G as GymRats
-
-    U->>T: foto e legenda
-    T->>B: webhook
-    B->>B: confere a senha e lê a legenda
-    B->>F: busca o usuário e reserva a foto
-    Note over B,F: a reserva evita check-in duplicado
-    B->>G: lista os grupos
-    B->>T: baixa a foto
-    B->>G: valida, envia a foto e publica
-    B->>T: confirmação
-    T->>U: ✅ check-in publicado
-```
+O usuário manda a foto no Telegram, que chama o bot por webhook. O bot publica o check-in no GymRats e
+guarda no Firestore só o necessário. As chaves ficam no Secret Manager.
 
 | Decisão | Motivo |
 |---|---|
