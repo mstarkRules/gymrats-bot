@@ -19,7 +19,7 @@ MAX_CODES_PER_HOUR = 3
 MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
 GROUP_CHOICE_PREFIX = "group:"
-COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "sair"}
+COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "dados", "sair"}
 
 
 class CheckinService:
@@ -49,7 +49,7 @@ class CheckinService:
             await self._users.save(user)
         if not user.invited:
             self._log_event(user, "not_invited")
-            await chat.send(messages.NOT_INVITED)
+            await chat.send(messages.NOT_INVITED, menu=False)
         elif message.photo:
             await self._check_in(user, message, message.photo, chat)
         elif message.has_file:
@@ -66,7 +66,7 @@ class CheckinService:
             case "login":
                 user.login = LoginSession(started_at=datetime.now(UTC))
                 await self._users.save(user)
-                await chat.send(messages.LOGIN_WARNING)
+                await chat.send(messages.ASK_EMAIL)
             case "cancelar":
                 user.login = None
                 await self._users.save(user)
@@ -77,9 +77,11 @@ class CheckinService:
                 await chat.send(describe_catalog())
             case "ajuda":
                 await chat.send(messages.HELP)
+            case "dados":
+                await chat.send(messages.MY_DATA)
             case "sair":
                 await self._forget(user)
-                await chat.send(messages.SIGNED_OUT)
+                await chat.send(messages.SIGNED_OUT, menu=False)
             case _:
                 await self._guide(user, chat)
 
@@ -262,6 +264,8 @@ class CheckinService:
 
 def _parse_command(text: str) -> tuple[str, str]:
     """ "/start abc" -> ("start", "abc"). No Telegram, o comando pode vir como /start@nome_do_bot."""
+    if text in messages.MENU:
+        return messages.MENU[text], ""
     if not text.startswith("/"):
         return "", ""
     command, _, argument = text[1:].partition(" ")

@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from src.adapters.telegram import TelegramChannel
+from src.core import messages
 from src.core.models import Option
 from src.main import app
 
@@ -91,6 +92,17 @@ async def test_conversation_sends_buttons_and_deletes(client, service, telegram_
     assert markup.inline_keyboard[0][0].callback_data == "group:8"
     await chat.delete_received_message()
     telegram_bot.delete_message.assert_awaited_once_with(1, 5)
+
+
+async def test_menu_stays_visible(client, service, telegram_bot):
+    await post(client, message={**MESSAGE, "text": "oi"})
+    chat = service.handle.await_args.args[1]
+    await chat.send("Oi")
+    keyboard = telegram_bot.send_message.await_args.kwargs["reply_markup"]
+    assert keyboard.is_persistent
+    assert [button.text for row in keyboard.keyboard for button in row] == list(messages.MENU)
+    await chat.send("Tchau", menu=False)
+    assert telegram_bot.send_message.await_args.kwargs["reply_markup"].remove_keyboard
 
 
 async def test_health(client):

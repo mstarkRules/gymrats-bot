@@ -11,11 +11,13 @@ class FakeConversation:
     def __init__(self) -> None:
         self.sent: list[str] = []
         self.options: list[Option] = []
+        self.menu = False
         self.deleted = False
 
-    async def send(self, text: str, options: Sequence[Option] = ()) -> None:
+    async def send(self, text: str, options: Sequence[Option] = (), menu: bool = True) -> None:
         self.sent.append(text)
         self.options = list(options)
+        self.menu = menu
 
     async def delete_received_message(self) -> None:
         self.deleted = True

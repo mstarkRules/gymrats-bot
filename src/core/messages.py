@@ -1,6 +1,23 @@
 """Textos mostrados ao usuário."""
 
-WELCOME = "Oi! Eu publico seus treinos no GymRats. Para começar, toque em /login"
+# Ações rápidas, sempre visíveis: texto do botão -> comando.
+MENU = {
+    "❓ Ajuda": "ajuda",
+    "🏋️ Atividades": "atividades",
+    "👥 Trocar grupo": "grupo",
+    "🔒 Meus dados": "dados",
+}
+
+WELCOME = """👋 Oi! Sou um bot que se conecta ao seu GymRats: você manda a foto do treino aqui e eu publico \
+o check-in no grupo que você escolher.
+
+Fui feito para quem tem preguiça de abrir o app todo dia, igual ao meu autor. 😅
+
+🔒 Só guardo o necessário para publicar, com o acesso à sua conta criptografado. \
+Fotos, e-mail e senha, não.
+
+Para começar, toque em /login
+Mais informações: toque em ❓ Ajuda"""
 
 NOT_INVITED = "Este bot é só para convidados. Peça o link de convite."
 
@@ -32,16 +49,31 @@ muay thai 45
 ▪️ Em outro grupo
 muay thai 45 #firma
 
-/atividades – ver todas as atividades
-/grupo – trocar o grupo padrão
-/login – entrar em outra conta
-/sair – apagar seus dados daqui"""
+Atividades, grupo e seus dados: use os botões abaixo.
 
-LOGIN_WARNING = """Este bot não é oficial: usa a API do app do GymRats, que pode mudar ou bloquear o acesso. \
-Eu guardo o acesso à sua conta de forma criptografada, e quem opera o bot tem como usá-lo. \
-Só continue se confiar nessa pessoa.
+⚠️ Bot não oficial: o GymRats pode mudar ou bloquear o acesso a qualquer momento.
 
-Qual é o e-mail da sua conta GymRats? (/cancelar para desistir)"""
+☕ Sugestões, bugs ou para me pagar um café: https://mpamorim.dev.br"""
+
+ASK_EMAIL = """Qual é o e-mail da sua conta GymRats? Você vai receber um código, sem precisar de senha.
+
+Bot não oficial. O que eu guardo: /dados
+Para desistir: /cancelar"""
+
+MY_DATA = """🔒 O que eu guardo
+▪️ O acesso à sua conta GymRats, criptografado
+▪️ Seu ID do Telegram e o grupo escolhido
+▪️ Um identificador de cada foto enviada, para não repetir check-in
+▪️ O horário dos últimos pedidos de código, para evitar abuso
+
+Não guardo fotos, e-mail, senha nem códigos.
+
+Uso o acesso só para ver seus grupos e publicar os treinos que você manda. O bot não é oficial.
+
+🔍 Para auditar o código ou contribuir: https://github.com/mstarkRules/gymrats-bot
+
+/sair – apagar meus dados
+/login – entrar em outra conta"""
 
 SIGNED_OUT = (
     "Apaguei seus dados deste bot. Para voltar, use o link de convite. "

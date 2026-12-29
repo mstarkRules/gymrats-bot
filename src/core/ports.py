@@ -10,7 +10,8 @@ from src.core.models import Option, User, Workout
 class Conversation(Protocol):
     """Conversa com um usuário em qualquer canal (Telegram, WhatsApp...)."""
 
-    async def send(self, text: str, options: Sequence[Option] = ()) -> None: ...
+    async def send(self, text: str, options: Sequence[Option] = (), menu: bool = True) -> None:
+        """Com `menu`, deixa as ações rápidas (messages.MENU) à mão; sem ele, as esconde."""
 
     async def delete_received_message(self) -> None:
         """Apaga a mensagem recebida, se o canal permitir."""

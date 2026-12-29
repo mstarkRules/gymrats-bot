@@ -166,3 +166,24 @@ async def test_users_are_isolated(ready_bot):
     await ready_bot.say("/sair")
     assert (await ready_bot.say("oi")).sent == [messages.NOT_INVITED]
     assert (await ready_bot.users.get("telegram:2")).invited
+
+
+async def test_menu_buttons_run_commands(ready_bot):
+    assert (await ready_bot.say("❓ Ajuda")).sent == [messages.HELP]
+    assert (await ready_bot.say("🔒 Meus dados")).sent == [messages.MY_DATA]
+    assert "Muay Thai" in (await ready_bot.say("🏋️ Atividades")).sent[0]
+    assert (await ready_bot.say("👥 Trocar grupo")).options
+
+
+async def test_menu_does_not_interrupt_login(bot):
+    await bot.say("/start invite-123")
+    await bot.say("/login")
+    assert (await bot.say("❓ Ajuda")).sent == [messages.HELP]
+    await bot.say("ana@example.com")
+    assert bot.tracker.code_requests == ["ana@example.com"]
+
+
+async def test_menu_is_only_for_invited_users(bot):
+    assert not (await bot.say("❓ Ajuda")).menu
+    assert (await bot.say("/start invite-123")).menu
+    assert not (await bot.say("/sair")).menu

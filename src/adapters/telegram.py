@@ -3,7 +3,17 @@ from collections.abc import Sequence
 from contextlib import suppress
 from datetime import UTC, datetime
 
-from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup, Message, PhotoSize, Update
+from telegram import (
+    Bot,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    LinkPreviewOptions,
+    Message,
+    PhotoSize,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+    Update,
+)
 from telegram.constants import ChatType
 from telegram.error import TelegramError
 
@@ -19,9 +29,18 @@ COMMANDS = [
     ("ajuda", "Exemplos de legenda"),
     ("atividades", "Atividades aceitas"),
     ("grupo", "Trocar o grupo"),
+    ("dados", "O que o bot guarda"),
     ("login", "Entrar na conta"),
     ("sair", "Apagar meus dados"),
 ]
+
+_labels = list(messages.MENU)
+MENU_KEYBOARD = ReplyKeyboardMarkup(
+    [_labels[i : i + 2] for i in range(0, len(_labels), 2)],
+    resize_keyboard=True,
+    is_persistent=True,
+    input_field_placeholder="Mande a foto do treino",
+)
 
 
 class TelegramConversation:
@@ -30,10 +49,21 @@ class TelegramConversation:
         self._chat_id = chat_id
         self._message_id = message_id
 
-    async def send(self, text: str, options: Sequence[Option] = ()) -> None:
-        buttons = [[InlineKeyboardButton(option.label, callback_data=option.value)] for option in options]
-        markup = InlineKeyboardMarkup(buttons) if buttons else None
-        await self._bot.send_message(self._chat_id, text, reply_markup=markup)
+    async def send(self, text: str, options: Sequence[Option] = (), menu: bool = True) -> None:
+        # O Telegram aceita um teclado por mensagem; o menu já enviado continua na tela.
+        markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove
+        if options:
+            markup = InlineKeyboardMarkup(
+                [[InlineKeyboardButton(o.label, callback_data=o.value)] for o in options]
+            )
+        else:
+            markup = MENU_KEYBOARD if menu else ReplyKeyboardRemove()
+        await self._bot.send_message(
+            self._chat_id,
+            text,
+            reply_markup=markup,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
+        )
 
     async def delete_received_message(self) -> None:
         if self._message_id is not None:
