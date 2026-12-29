@@ -14,6 +14,8 @@ from src.config import Settings
 from src.core.ports import UserRepository
 from src.core.service import CheckinService
 
+logger = logging.getLogger(__name__)
+
 
 def configure_logging() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -47,4 +49,9 @@ async def telegram_channel(settings: Settings) -> AsyncIterator[tuple[Bot, Teleg
             invite_code=settings.invite_code,
             alias_key=settings.encryption_key.get_secret_value(),
         )
+        # O Cloud Run religa o servidor a cada período de uso, então isto roda com frequência.
+        try:
+            await service.remove_idle_tokens()
+        except Exception as error:  # a limpeza não pode impedir o bot de subir
+            logger.error("Falha ao apagar tokens sem uso: %s", type(error).__name__)
         yield bot, TelegramChannel(bot, service)

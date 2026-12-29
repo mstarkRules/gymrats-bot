@@ -8,7 +8,7 @@ from src.adapters.storage.sqlite import SqliteUserRepository
 from src.core import messages
 from src.core.errors import WorkoutTrackerError
 from src.core.models import IncomingMessage
-from src.core.service import LOGIN_TIMEOUT, CheckinService
+from src.core.service import LOGIN_TIMEOUT, TOKEN_IDLE_LIMIT, CheckinService
 from tests.fakes import SENT_AT, USER_ID, FakeConversation, FakeTracker, photo_message
 
 
@@ -187,3 +187,23 @@ async def test_menu_is_only_for_invited_users(bot):
     assert not (await bot.say("❓ Ajuda")).menu
     assert (await bot.say("/start invite-123")).menu
     assert not (await bot.say("/sair")).menu
+
+
+async def test_using_the_bot_keeps_the_token(ready_bot):
+    user = await ready_bot.users.get(USER_ID)
+    user.last_seen_at -= TOKEN_IDLE_LIMIT - timedelta(days=1)
+    await ready_bot.users.save(user)
+    await ready_bot.say("oi")
+    await ready_bot.service.remove_idle_tokens()
+    assert (await ready_bot.say("oi")).sent == [messages.HOW_TO_USE]
+
+
+@pytest.mark.parametrize("cleanup", [True, False])
+async def test_idle_user_must_sign_in_again(ready_bot, cleanup):
+    user = await ready_bot.users.get(USER_ID)
+    user.last_seen_at -= TOKEN_IDLE_LIMIT + timedelta(days=1)
+    await ready_bot.users.save(user)
+    if cleanup:
+        await ready_bot.service.remove_idle_tokens()
+    assert (await ready_bot.send(photo_message())).sent == [messages.LOGIN_FIRST]
+    assert (await ready_bot.users.get(USER_ID)).encrypted_token is None

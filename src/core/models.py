@@ -20,6 +20,7 @@ class User:
     default_group_id: int | None = None
     login: LoginSession | None = None
     code_requests: list[datetime] = field(default_factory=list)
+    last_seen_at: datetime | None = None  # só de quem tem token; precisão de um dia
 
 
 @dataclass(frozen=True)

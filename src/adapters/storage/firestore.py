@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from google.api_core.exceptions import Aborted, AlreadyExists
 from google.api_core.retry import AsyncRetry, if_exception_type
 from google.cloud.firestore import AsyncClient, AsyncDocumentReference
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from src.adapters.storage.serialization import user_from_dict, user_to_dict
 from src.core.models import User
@@ -29,6 +30,15 @@ class FirestoreUserRepository:
         async for photo in self._users.document(user_id).collection("photos").list_documents():
             await photo.delete()
         await self._users.document(user_id).delete()
+
+    async def remove_idle_tokens(self, idle_since: datetime) -> int:
+        removed = 0
+        # As datas são textos ISO em UTC, então a ordem do texto é a do tempo.
+        query = self._users.where(filter=FieldFilter("last_seen_at", "<", idle_since.isoformat()))
+        async for user in query.stream():
+            await user.reference.update({"encrypted_token": None, "last_seen_at": None})
+            removed += 1
+        return removed
 
     async def claim_photo(self, user_id: str, photo_id: str) -> bool:
         try:

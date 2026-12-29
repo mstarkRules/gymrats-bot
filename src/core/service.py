@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 MAX_CODES_PER_HOUR = 3
 MAX_CODE_ATTEMPTS = 3
 LOGIN_TIMEOUT = timedelta(minutes=15)
+TOKEN_IDLE_LIMIT = timedelta(days=60)  # o prazo também está escrito em messages.py
 GROUP_CHOICE_PREFIX = "group:"
 COMMANDS = {"start", "login", "cancelar", "grupo", "atividades", "ajuda", "dados", "sair"}
 
@@ -37,8 +38,13 @@ class CheckinService:
         self._invite_code = invite_code
         self._alias_key = alias_key.encode()
 
+    async def remove_idle_tokens(self) -> None:
+        removed = await self._users.remove_idle_tokens(datetime.now(UTC) - TOKEN_IDLE_LIMIT)
+        logger.info("Tokens apagados por falta de uso: %s", removed)
+
     async def handle(self, message: IncomingMessage, chat: Conversation) -> None:
         user = await self._users.get(message.user_id) or User(message.user_id)
+        await self._update_last_seen(user)
         command, argument = ("", "") if message.photo else _parse_command(message.text)
 
         self._log_event(user, _describe(message, command))
@@ -150,6 +156,7 @@ class CheckinService:
             return
         user.login = None
         user.encrypted_token = self._cipher.encrypt(token)
+        user.last_seen_at = datetime.now(UTC)
         user.default_group_id = None
         await self._users.save(user)
         self._log_event(user, "signed_in")
@@ -243,6 +250,19 @@ class CheckinService:
         """Registra o uso com um apelido: o log não permite descobrir quem é a pessoa."""
         alias = hmac.new(self._alias_key, user.id.encode(), hashlib.sha256).hexdigest()[:8]
         logger.info("event=%s user=%s", event, alias)
+
+    async def _update_last_seen(self, user: User) -> None:
+        if not user.encrypted_token:
+            return
+        now = datetime.now(UTC)
+        idle = now - user.last_seen_at if user.last_seen_at else None
+        if idle and idle > TOKEN_IDLE_LIMIT:
+            user.encrypted_token = user.last_seen_at = None
+        elif idle is None or idle >= timedelta(days=1):  # evita gravar a cada mensagem
+            user.last_seen_at = now
+        else:
+            return
+        await self._users.save(user)
 
     def _token(self, user: User) -> str | None:
         return self._cipher.decrypt(user.encrypted_token) if user.encrypted_token else None

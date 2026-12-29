@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 from src.adapters.storage.serialization import user_from_dict, user_to_dict
@@ -33,6 +34,14 @@ class SqliteUserRepository:
     async def delete(self, user_id: str) -> None:
         self._db.execute("DELETE FROM photos WHERE user_id = ?", (user_id,))
         self._db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+    async def remove_idle_tokens(self, idle_since: datetime) -> int:
+        cursor = self._db.execute(
+            "UPDATE users SET data = json_set(data, '$.encrypted_token', NULL, '$.last_seen_at', NULL)"
+            " WHERE json_extract(data, '$.last_seen_at') < ?",
+            (idle_since.isoformat(),),
+        )
+        return cursor.rowcount
 
     async def claim_photo(self, user_id: str, photo_id: str) -> bool:
         cursor = self._db.execute("INSERT OR IGNORE INTO photos VALUES (?, ?)", (user_id, photo_id))

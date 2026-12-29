@@ -51,6 +51,8 @@ muay thai 45 #firma
 
 Atividades, grupo e seus dados: use os botões abaixo.
 
+🔒 Se você ficar 60 dias sem usar o bot, apago o acesso à sua conta. Para voltar, é só entrar de novo.
+
 ⚠️ Bot não oficial: o GymRats pode mudar ou bloquear o acesso a qualquer momento.
 
 ☕ Sugestões, bugs ou para me pagar um café: https://mpamorim.dev.br"""
@@ -61,10 +63,11 @@ Bot não oficial. O que eu guardo: /dados
 Para desistir: /cancelar"""
 
 MY_DATA = """🔒 O que eu guardo
-▪️ O acesso à sua conta GymRats, criptografado
+▪️ O acesso à sua conta GymRats, criptografado (apago após 60 dias sem uso)
 ▪️ Seu ID do Telegram e o grupo escolhido
 ▪️ Um identificador de cada foto enviada, para não repetir check-in
 ▪️ O horário dos últimos pedidos de código, para evitar abuso
+▪️ O dia em que você usou o bot pela última vez
 
 Não guardo fotos, e-mail, senha nem códigos.
 

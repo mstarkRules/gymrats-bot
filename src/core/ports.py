@@ -25,6 +25,10 @@ class UserRepository(Protocol):
     async def delete(self, user_id: str) -> None:
         """Apaga o usuário e as fotos reservadas por ele."""
 
+    async def remove_idle_tokens(self, idle_since: datetime) -> int:
+        """Apaga o token de quem não usa o bot desde essa data e devolve quantos foram."""
+        ...
+
     async def claim_photo(self, user_id: str, photo_id: str) -> bool:
         """Reserva a foto de forma atômica. False se ela já foi usada."""
         ...
